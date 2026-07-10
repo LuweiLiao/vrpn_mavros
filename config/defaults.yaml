@@ -1,0 +1,7 @@
+# Optional defaults (override via rosparam / launch args).
+vrpn_server: "192.168.43.5"
+vrpn_port: 3883
+tracker: "tiltquad"
+fcu_url: "udp://:14551@192.168.43.9:14550"
+frame_id: "map"
+scale: 0.001
