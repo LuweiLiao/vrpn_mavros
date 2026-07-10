@@ -1,0 +1,14 @@
+# Enable vision_speed for ArduPilot (stock apm_pluginlists blacklists it).
+plugin_blacklist:
+  - actuator_control
+  - ftp
+  - safety_area
+  - hil
+  - altitude
+  - debug_value
+  - image_pub
+  - px4flow
+  - vibration
+  - wheel_odometry
+
+plugin_whitelist: []

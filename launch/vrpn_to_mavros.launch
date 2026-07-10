@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  VRPN (Motive) -> FLU+mm to ENU+m -> MAVROS vision_pose -> ArduPilot
+  VRPN (Motive) pose+twist -> ENU -> MAVROS vision_pose + vision_speed -> ArduPilot
 
   Example:
     roslaunch vrpn_mavros vrpn_to_mavros.launch \
@@ -18,9 +18,9 @@
   <arg name="tgt_system" default="1"/>
   <arg name="tgt_component" default="1"/>
   <arg name="use_mocap" default="false"/>
+  <arg name="enable_twist" default="true"/>
   <arg name="scale" default="0.001"/>
 
-  <!-- Motive/VRPN tracker (direct named connection) -->
   <node pkg="vrpn_client_ros" type="vrpn_tracker_node" name="$(arg tracker)" output="screen">
     <param name="server" value="$(arg vrpn_server)"/>
     <param name="port" value="$(arg vrpn_port)"/>
@@ -31,23 +31,29 @@
     <param name="update_frequency" value="100.0"/>
   </node>
 
-  <!-- FLU+mm -> ENU+m -->
   <node pkg="vrpn_mavros" type="vrpn_flu_to_enu.py" name="vrpn_flu_to_enu" output="screen">
     <param name="frame_id" value="$(arg frame_id)"/>
     <param name="input_topic" value="/$(arg tracker)/pose"/>
     <param name="output_topic" value="/vrpn_enu/pose"/>
+    <param name="twist_input_topic" value="/$(arg tracker)/twist"/>
+    <param name="twist_output_topic" value="/vrpn_enu/twist"/>
+    <param name="enable_twist" value="$(arg enable_twist)"/>
     <param name="scale" value="$(arg scale)"/>
   </node>
 
-  <!-- MAVROS ArduPilot -->
-  <include file="$(find mavros)/launch/apm.launch">
+  <!-- Use node.launch so we can enable vision_speed_estimate (blacklisted in stock apm) -->
+  <include file="$(find mavros)/launch/node.launch">
+    <arg name="pluginlists_yaml" value="$(find vrpn_mavros)/launch/apm_pluginlists.yaml"/>
+    <arg name="config_yaml" value="$(find mavros)/launch/apm_config.yaml"/>
     <arg name="fcu_url" value="$(arg fcu_url)"/>
     <arg name="gcs_url" value="$(arg gcs_url)"/>
     <arg name="tgt_system" value="$(arg tgt_system)"/>
     <arg name="tgt_component" value="$(arg tgt_component)"/>
   </include>
 
-  <!-- ENU pose -> MAVROS plugin topics -->
+  <param name="mavros/vision_speed/listen_twist" value="true"/>
+  <param name="mavros/vision_speed/twist_cov" value="false"/>
+
   <group unless="$(arg use_mocap)">
     <node pkg="topic_tools" type="relay" name="vrpn_to_vision_pose"
           args="/vrpn_enu/pose /mavros/vision_pose/pose"
@@ -56,6 +62,12 @@
   <group if="$(arg use_mocap)">
     <node pkg="topic_tools" type="relay" name="vrpn_to_mocap_pose"
           args="/vrpn_enu/pose /mavros/mocap/pose"
+          output="screen"/>
+  </group>
+
+  <group if="$(arg enable_twist)">
+    <node pkg="topic_tools" type="relay" name="vrpn_to_vision_speed"
+          args="/vrpn_enu/twist /mavros/vision_speed/speed_twist"
           output="screen"/>
   </group>
 </launch>

@@ -5,15 +5,17 @@ ROS Noetic package: Motive/VRPN motion-capture → MAVROS → ArduPilot.
 ## Data flow
 
 ```text
-VRPN tracker (FLU, mm)
-  → /<tracker>/pose
-  → vrpn_flu_to_enu  (FLU+mm → ENU+m)
-  → /vrpn_enu/pose
-  → /mavros/vision_pose/pose   (or /mavros/mocap/pose)
-  → MAVLink VISION_POSITION_ESTIMATE
+VRPN tracker (FLU, mm / mm/s)
+  → /<tracker>/pose , /<tracker>/twist
+  → vrpn_flu_to_enu
+  → /vrpn_enu/pose  , /vrpn_enu/twist
+  → /mavros/vision_pose/pose
+  → /mavros/vision_speed/speed_twist
+  → VISION_POSITION_ESTIMATE + VISION_SPEED_ESTIMATE
   → ArduPilot (e.g. DroneBridge UDP 14550)
 ```
 
+Position-only also works (EKF differentiates velocity, noisier). Velocity is **recommended** when Motive/VRPN provides twist.
 ## Coordinate conversion
 
 | | VRPN (Motive) | MAVROS input |
@@ -78,9 +80,18 @@ roslaunch vrpn_mavros vrpn_to_mavros.launch use_mocap:=true
 
 ```bash
 rostopic hz /tiltquad/pose
+rostopic hz /tiltquad/twist
 rostopic hz /vrpn_enu/pose
+rostopic hz /vrpn_enu/twist
 rostopic hz /mavros/vision_pose/pose
+rostopic hz /mavros/vision_speed/speed_twist
 rostopic echo /mavros/state   # connected: True
+```
+
+Disable velocity bridge:
+
+```bash
+roslaunch vrpn_mavros vrpn_to_mavros.launch enable_twist:=false
 ```
 
 ## Launch args
@@ -91,7 +102,8 @@ rostopic echo /mavros/state   # connected: True
 | `vrpn_port` | `3883` | VRPN port |
 | `tracker` | `tiltquad` | Rigid-body name |
 | `fcu_url` | `udp://:14551@192.168.43.9:14550` | MAVROS FCU URL |
-| `scale` | `0.001` | Unit scale (mm→m) |
+| `scale` | `0.001` | Unit scale (mm→m, mm/s→m/s) |
+| `enable_twist` | `true` | Forward VRPN twist as vision speed |
 | `use_mocap` | `false` | `true` → `/mavros/mocap/pose` |
 | `frame_id` | `map` | Output frame id |
 
