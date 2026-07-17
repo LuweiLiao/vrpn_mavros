@@ -42,7 +42,7 @@ def main():
     pose_out = rospy.get_param("~output_topic", "/vrpn_enu/pose")
     twist_in = rospy.get_param("~twist_input_topic", "/tiltquad/twist")
     twist_out = rospy.get_param("~twist_output_topic", "/vrpn_enu/twist")
-    scale = float(rospy.get_param("~scale", 0.001))  # mm -> m, mm/s -> m/s
+    scale = float(rospy.get_param("~scale", 1.0))  # 1.0 if VRPN already in m; 0.001 for mm->m
     enable_twist = bool(rospy.get_param("~enable_twist", True))
 
     pose_pub = rospy.Publisher(pose_out, PoseStamped, queue_size=20)
