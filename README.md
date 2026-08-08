@@ -11,7 +11,7 @@ ROS Noetic 包：将 Motive/VRPN 动捕位姿与速度桥接到 MAVROS，供 Ard
 ### 数据流
 
 ```text
-VRPN 刚体 (FLU, mm / mm/s)
+VRPN 刚体 (ENU, m / m/s)
   → /<tracker>/pose , /<tracker>/twist
   → vrpn_flu_to_enu
   → /vrpn_enu/pose  , /vrpn_enu/twist
@@ -27,18 +27,18 @@ VRPN 刚体 (FLU, mm / mm/s)
 
 | | VRPN（Motive） | MAVROS 输入 |
 |--|----------------|-------------|
-| 轴向 | X 前、Y 左、Z 上（FLU） | 东-北-天（ENU） |
-| 单位 | 毫米 / 毫米每秒 | 米 / 米每秒 |
+| 轴向 | 东-北-天（ENU） | 东-北-天（ENU） |
+| 单位 | 米 / 米每秒 | 米 / 米每秒 |
 
-映射（将动捕 +X 视为北向）：
+坐标轴直接透传，不做旋转：
 
-- 东 = −Y_flu × scale
-- 北 =  X_flu × scale
-- 天 =  Z_flu × scale
+- 东 = X_vrpn × scale
+- 北 = Y_vrpn × scale
+- 天 = Z_vrpn × scale
 
-姿态绕 Z 轴旋转 +90°。MAVROS 再将 ENU 转为 NED 发给飞控。
+姿态四元数也直接透传。MAVROS 再将 ENU 转为 NED 发给飞控。
 
-默认 `scale:=0.001`（mm→m，mm/s→m/s）。角速度按轴旋转，默认视为 rad/s。
+VRPN 输入和 MAVROS 输入统一使用米、米每秒；默认 `scale:=1.0`。角速度按轴旋转，视为 rad/s。
 
 ### 依赖
 
@@ -113,7 +113,7 @@ rostopic echo /mavros/state   # connected: True
 | `vrpn_port` | `3883` | VRPN 端口 |
 | `tracker` | `tiltquad` | 刚体名称 |
 | `fcu_url` | `udp://:14551@192.168.43.9:14550` | MAVROS 飞控 URL |
-| `scale` | `0.001` | 单位缩放（mm→m） |
+| `scale` | `1.0` | 兼容用缩放，统一单位时保持为 `1.0` |
 | `enable_twist` | `true` | 是否转发 VRPN 速度 |
 | `use_mocap` | `false` | `true` 时走 `/mavros/mocap/pose` |
 | `frame_id` | `map` | 输出坐标系名 |
@@ -133,7 +133,7 @@ ROS Noetic package that bridges Motive/VRPN motion-capture pose and twist into M
 ### Data flow
 
 ```text
-VRPN tracker (FLU, mm / mm/s)
+VRPN tracker (ENU, m / m/s)
   → /<tracker>/pose , /<tracker>/twist
   → vrpn_flu_to_enu
   → /vrpn_enu/pose  , /vrpn_enu/twist
@@ -149,18 +149,18 @@ Position-only also works (EKF differentiates velocity, noisier). Velocity is **r
 
 | | VRPN (Motive) | MAVROS input |
 |--|---------------|--------------|
-| Axes | X forward, Y left, Z up (FLU) | East-North-Up (ENU) |
-| Units | millimeters / mm/s | meters / m/s |
+| Axes | East-North-Up (ENU) | East-North-Up (ENU) |
+| Units | meters / m/s | meters / m/s |
 
-Mapping (mocap +X treated as North):
+Coordinate axes are forwarded without rotation:
 
-- east  = −Y_flu × scale
-- north =  X_flu × scale
-- up    =  Z_flu × scale
+- east  = X_vrpn × scale
+- north = Y_vrpn × scale
+- up    = Z_vrpn × scale
 
-Orientation is rotated +90° about Z. MAVROS converts ENU → NED for the FCU.
+The orientation quaternion is also forwarded unchanged. MAVROS converts ENU → NED for the FCU.
 
-Default `scale:=0.001` (mm→m, mm/s→m/s). Angular rates are axis-rotated and assumed rad/s.
+VRPN and MAVROS inputs use meters and meters/second. Default `scale:=1.0`. Angular rates are axis-rotated and assumed rad/s.
 
 ### Dependencies
 
@@ -233,7 +233,7 @@ rostopic echo /mavros/state   # connected: True
 | `vrpn_port` | `3883` | VRPN port |
 | `tracker` | `tiltquad` | Rigid-body name |
 | `fcu_url` | `udp://:14551@192.168.43.9:14550` | MAVROS FCU URL |
-| `scale` | `0.001` | Unit scale (mm→m, mm/s→m/s) |
+| `scale` | `1.0` | Compatibility scale; keep at `1.0` for SI units |
 | `enable_twist` | `true` | Forward VRPN twist as vision speed |
 | `use_mocap` | `false` | `true` → `/mavros/mocap/pose` |
 | `frame_id` | `map` | Output frame id |

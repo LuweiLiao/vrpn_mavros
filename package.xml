@@ -5,7 +5,7 @@
   <description>
     Bridge Motive/VRPN motion-capture poses/twists into MAVROS for ArduPilot.
     将 Motive/VRPN 动捕位姿与速度桥接到 MAVROS，供 ArduPilot 使用。
-    Converts FLU+mm to ENU+m and relays to vision_pose / vision_speed (or mocap).
+    Forwards SI-unit ENU poses and twists to vision_pose / vision_speed (or mocap).
   </description>
   <maintainer email="luweilia@users.noreply.github.com">LuweiLiao</maintainer>
   <license>MIT</license>
